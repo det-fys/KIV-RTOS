@@ -47,5 +47,5 @@ class CMutex : public IFile {
         virtual bool Wait(uint32_t count) override { return Lock(); }
         virtual bool Try_Wait_All_Reserve(uint32_t count) override;
         virtual bool Wait_All_Acquire(uint32_t count) override;
-        virtual uint32_t Notify(uint32_t count) { return Unlock(); };
+        virtual uint32_t Notify(uint32_t count) override { return Unlock(); };
 };

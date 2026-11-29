@@ -6,7 +6,8 @@
 
 #include <drivers/uart.h>
 
-extern "C" void Timer_Callback() {
+extern "C" void Timer_Callback()
+{
     sProcessMgr.Schedule();
 }
 
@@ -28,7 +29,11 @@ extern "C" unsigned int __counter_task_elf_len;
 extern "C" unsigned char __tilt_task_elf[];
 extern "C" unsigned int __tilt_task_elf_len;
 
-extern "C" int _kernel_main(void) {
+extern "C" unsigned char __shell_task_elf[];
+extern "C" unsigned int __shell_task_elf_len;
+
+extern "C" int _kernel_main(void)
+{
     // inicializace souboroveho systemu
     sFilesystem.Initialize();
 
@@ -39,9 +44,10 @@ extern "C" int _kernel_main(void) {
     // TODO: presunuti do init procesu a nejake inicializacni sekce
     sProcessMgr.Create_Process(__sos_task_elf, __sos_task_elf_len, false);
     sProcessMgr.Create_Process(__oled_task_elf, __oled_task_elf_len, false);
-    sProcessMgr.Create_Process(__logger_task_elf, __logger_task_elf_len, false);
+    // sProcessMgr.Create_Process(__logger_task_elf, __logger_task_elf_len, false);
     sProcessMgr.Create_Process(__counter_task_elf, __counter_task_elf_len, false);
     sProcessMgr.Create_Process(__tilt_task_elf, __tilt_task_elf_len, false);
+    sProcessMgr.Create_Process(__shell_task_elf, __shell_task_elf_len, false);
 
     // zatim zakazeme IRQ casovace
     sInterruptCtl.Disable_Basic_IRQ(hal::IRQ_Basic_Source::Timer);
@@ -59,7 +65,8 @@ extern "C" int _kernel_main(void) {
     sProcessMgr.Schedule();
 
     // tohle uz se nejspis vubec nespusti, CPU byl uz pridelen nejakemu tasku, a od ted uz se o nej budou stridat pouze tasky
-    while (true) {
+    while (true)
+    {
         // hang
     }
 
