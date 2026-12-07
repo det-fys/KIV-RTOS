@@ -3,16 +3,34 @@
 #include <drivers/uart.h>
 
 constexpr int CTTY_BUF_SIZE = 8192;
+constexpr int CTTY_SPECIAL_BUF_SIZE = 16;
 
 class CTTY {
 private:
+	enum class EState {
+		Normal,
+		Esc,
+		Csi,
+		Ss3,
+		Discard_Csi,
+	};
+
 	CUART& mUART;
-	// spinlock_t mRx_Lock;
+
+	EState mState = EState::Normal;
 
 	// buffer pro radku
-	char mRx_Buf[CTTY_BUF_SIZE];
+	char mBuf[CTTY_BUF_SIZE];
 	uint32_t mBuf_Cursor = 0;
 	uint32_t mBuf_Length = 0;
+
+	// buffer pro escape sekvence
+	char mSpecial_Buf[CTTY_SPECIAL_BUF_SIZE];
+	uint32_t mSpecial_Buf_Cursor = 0;
+
+	// indikuje, zda je radka priprava k precteni
+	// pouziva se v Read_Line, kdyz dojde cela radka, ale volajici mel maly buffer
+	bool mLine_Ready = false;
 
 public:
 	CTTY(CUART& uart);
@@ -35,6 +53,19 @@ public:
 	int Read_Line(char* str, unsigned int len);
 
 	void Set_Rx_Callback(TUART_Rx_Callback callback, void* userdata = nullptr);
+
+private:
+	void Send_And_Clear(char* str);
+
+	void Handle_Char(char c);
+
+	// zpracuje specialni znak, vraci true, pokud byl znak zpracovan, jinak false
+	bool Handle_Special_Char(char c);
+
+	void Arrow_Left();
+	void Arrow_Right();
+	void Home();
+	void End();
 };
 
 extern CTTY sTTY0;
