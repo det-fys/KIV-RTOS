@@ -36,7 +36,31 @@ int main(int argc, char** argv) {
         if (n == 0)
             continue;
 
-        Execute_Line(uart_file, line, n);
+        Execute_Line(uart_file, line, n - 1);
+
+        /*auto on = false;
+		char buf[1024];
+		auto ledka = open("DEV:gpio/47", NFile_Open_Mode::Write_Only);
+		while (true) {
+			auto dylka = read(uart_file, buf, sizeof(buf));
+			write(ledka, on ? "1" : "0", 1);
+			on = !on;
+
+			fputs(uart_file, "\r\nnapsals: '");
+			for (int i = 0; i < strlen(buf); i++) {
+				char c[2]{'\0', '\0'};
+				itoa(buf[i], c, 16);
+				fputs(uart_file, c);
+				write(uart_file, " ", 1);
+			}
+			// fputs(uart_file, buf);
+			fputs(uart_file, "' (");
+			char len_buf[16];
+			itoa(dylka, len_buf, 10);
+			fputs(uart_file, len_buf);
+			fputs(uart_file, " znaku)");
+			write(uart_file, "\r\n>", 3);
+		}*/
 
         // for (uint32_t i = 0; i < n; i++)
         // {

@@ -38,64 +38,244 @@ void CTTY::Write(const char* str, unsigned int len) {
 	mUART.Write(str, len);
 }
 
-static char hex(unsigned int num) {
-	if (num < 10) {
-		return '0' + num;
-	} else {
-		return 'A' + (num - 10);
-	}
-}
-
 int CTTY::Read_Line(char* str, unsigned int len) {
-	// SpinlockGuard guard(&mRx_Lock);
+	if (mLine_Ready) {
+		const auto length = mBuf_Length;
+
+		if (length > len) {
+			return -2;
+		}
+
+		Send_And_Clear(str);
+
+		return length;
+	}
 
 	while (true) {
-		// TODO co když se sem vrátíme jenom se zvětšeným bufferem a tim pádem nemusíme číst další znak
 		char next;
 		int ret = mUART.Read(&next, 1);
 		if (ret <= 0) {
 			return -1;
 		}
 
-		for (int i = 0; i < ret; i++) {
-			if (mBuf_Length == CTTY_BUF_SIZE) {
-				// buffer je plny, preskocime znak
-				continue;
+		// konec radky
+		if (next == '\r' || next == '\n') {
+			mUART.Write("\r\n");
+			mBuf[mBuf_Length++] = '\0';
+			const auto length = mBuf_Length;
+
+			if (length > len) {
+				mLine_Ready = true;
+				return -2;
 			}
 
-			// konec radky
-			if (next == '\n' || next == '\r') {
-				mRx_Buf[mBuf_Cursor] = '\0';
-				auto length = mBuf_Length;
+			Send_And_Clear(str);
 
-				if (length > len) {
-					return -2;
-				}
-
-				memcpy(mRx_Buf, str, length + 1); // +1 kvuli '\0'
-
-				// "vycisteni" bufferu
-				mBuf_Cursor = 0;
-				mBuf_Length = 0;
-
-				return length;
-			}
-
-			if (mBuf_Cursor != mBuf_Length) {
-				// posunuti znaku v bufferu doprava
-				for (int j = mBuf_Length; j > mBuf_Cursor; j--) {
-					mRx_Buf[j] = mRx_Buf[j - 1];
-				}
-			}
-			mRx_Buf[mBuf_Cursor++] = next;
-			mBuf_Length++;
-
-			// echo znaku pro uzivatele
-			mUART.Write(next);
+			return length;
 		}
+
+		Handle_Char(next);
 	}
 }
 
 void CTTY::Set_Rx_Callback(TUART_Rx_Callback callback, void* userdata) {
 	mUART.Set_Rx_Callback(callback, userdata);
+}
+
+void CTTY::Handle_Char(char c) {
+	switch (mState) {
+		case EState::Normal: {
+			if (Handle_Special_Char(c)) {
+				break;
+			}
+
+			if (mBuf_Length >= CTTY_BUF_SIZE - 1) {
+				// buffer je plny
+				mUART.Write("\x07"); // bell
+				break;
+			}
+
+			if (mBuf_Cursor != mBuf_Length) {
+				// posunuti znaku v bufferu doprava
+				for (int j = mBuf_Length; j > mBuf_Cursor; j--) {
+					mBuf[j] = mBuf[j - 1];
+				}
+
+				// echo posunuti zbytku radky
+				mUART.Write("\x1b[@");
+			}
+			mBuf[mBuf_Cursor++] = c;
+			mBuf_Length++;
+
+			// echo znaku pro uzivatele
+			mUART.Write(c);
+			break;
+		}
+		case EState::Esc:
+			if (c == '[') {
+				mState = EState::Csi;
+			} else if (c == 'O') {
+				mState = EState::Ss3;
+			} else {
+				// alt + znak, ignorujeme
+				mState = EState::Normal;
+			}
+			break;
+		case EState::Ss3:
+			switch (c) {
+				case 'C':
+					Arrow_Right();
+					break;
+				case 'D':
+					Arrow_Left();
+					break;
+			}
+			mState = EState::Normal;
+			break;
+		case EState::Csi:
+			// CSI parametry
+			if (c >= 0x20 && c <= 0x3F) {
+				if (mSpecial_Buf_Cursor == CTTY_SPECIAL_BUF_SIZE) {
+					// buffer pro CSI parametry je plny, ignorujeme dalsi znaky
+					mState = EState::Discard_Csi;
+					break;
+				}
+				mSpecial_Buf[mSpecial_Buf_Cursor++] = c;
+				break;
+			}
+
+			if (c < 0x40 || c > 0x7e) {
+				// neplatny znak CSI sekvence, ignorujeme
+				mState = EState::Normal;
+				break;
+			}
+
+			if (mSpecial_Buf_Cursor == 0) {
+				switch (c) {
+					case 'C':
+						Arrow_Right();
+						break;
+					case 'D':
+						Arrow_Left();
+						break;
+					case 'H':
+						Home();
+						break;
+					case 'F':
+						End();
+						break;
+				}
+			} else {
+				if (c == '~') {
+					if (strncmp(mSpecial_Buf, "3", mSpecial_Buf_Cursor) == 0) {
+						// Delete
+						if (mBuf_Cursor < mBuf_Length) {
+							for (int i = mBuf_Cursor; i < mBuf_Length; i++) {
+								mBuf[i] = mBuf[i + 1];
+							}
+							mBuf_Length--;
+
+							// echo mazani pro uzivatele
+							mUART.Write("\x1b[P");
+						}
+					} else if (strncmp(mSpecial_Buf, "1", mSpecial_Buf_Cursor) == 0) {
+						// Home
+						Home();
+					} else if (strncmp(mSpecial_Buf, "4", mSpecial_Buf_Cursor) == 0) {
+						// End
+						End();
+					}
+				}
+
+				mSpecial_Buf_Cursor = 0;
+			}
+			mState = EState::Normal;
+			break;
+		case EState::Discard_Csi:
+			if (c >= 0x40 && c <= 0x7e) // Posledni znak CSI sekvence
+				mState = EState::Normal;
+			break;
+	}
+}
+
+void CTTY::Send_And_Clear(char* str) {
+	memcpy(mBuf, str, mBuf_Length);
+
+	// "vycisteni" bufferu
+	mBuf_Cursor = 0;
+	mBuf_Length = 0;
+	mBuf[mBuf_Length] = '\0';
+
+	mLine_Ready = false;
+}
+
+bool CTTY::Handle_Special_Char(char c) {
+	// Zacatek escape sekvence
+	if (c == '\x1B') {
+		mState = EState::Esc;
+		return true;
+	}
+
+	// Backspace
+	if (c == '\b' || c == '\x7F') {
+		if (mBuf_Cursor > 0) {
+			for (int i = mBuf_Cursor; i < mBuf_Length; i++) {
+				mBuf[i - 1] = mBuf[i];
+			}
+			mBuf_Cursor--;
+			mBuf_Length--;
+
+			// echo mazani pro uzivatele
+			mUART.Write("\b\x1b[P");
+		}
+		return true;
+	}
+
+	return false;
+}
+
+void CTTY::Arrow_Left() {
+	if (mBuf_Cursor > 0) {
+		mBuf_Cursor--;
+		mUART.Write("\b");
+	}
+}
+
+void CTTY::Arrow_Right() {
+	if (mBuf_Cursor < mBuf_Length) {
+		mBuf_Cursor++;
+		mUART.Write("\x1B[C");
+	}
+}
+
+void CTTY::Home() {
+	if (mBuf_Cursor == 0) {
+		return;
+	}
+
+	mUART.Write("\x1B[");
+
+	char buf[6];
+	itoa(mBuf_Cursor, buf, 10);
+	mUART.Write(buf);
+
+	mUART.Write('D');
+
+	mBuf_Cursor = 0;
+}
+
+void CTTY::End() {
+	if (mBuf_Cursor == mBuf_Length) {
+		return;
+	}
+
+	mUART.Write("\x1B[");
+
+	char buf[6];
+	itoa(mBuf_Length - mBuf_Cursor, buf, 10);
+	mUART.Write(buf);
+
+	mUART.Write('C');
+
+	mBuf_Cursor = mBuf_Length;
 }
