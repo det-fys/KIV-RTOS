@@ -64,4 +64,14 @@ ADD_USERSPACE_EXECUTABLE(oled_task oled_task/main.cpp)
 ADD_USERSPACE_EXECUTABLE(logger_task logger_task/main.cpp)
 ADD_USERSPACE_EXECUTABLE(counter_task counter_task/main.cpp)
 ADD_USERSPACE_EXECUTABLE(tilt_task tilt_task/main.cpp)
-ADD_USERSPACE_EXECUTABLE(shell_task shell_task/main.cpp)
+ADD_USERSPACE_EXECUTABLE(shell_task
+    shell_task/main.cpp
+    shell_task/commands.cpp
+    shell_task/line_parser.cpp
+    shell_task/cmd_cat.cpp
+    shell_task/cmd_echo.cpp
+    shell_task/cmd_help.cpp
+    shell_task/cmd_reboot.cpp
+    shell_task/cmd_wait_pin.cpp
+    shell_task/cmd_write.cpp
+)
