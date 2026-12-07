@@ -33,6 +33,9 @@ extern "C" TSWI_Result* _internal_software_interrupt_handler(uint32_t r0, uint32
         case NSWI_Facility::Filesystem:
             sProcessMgr.Handle_Filesystem_SWI(static_cast<NSWI_Filesystem_Service>(service_identifier & 0x3F), r0, r1, r2, _SWI_Result);
             break;
+        case NSWI_Facility::System:
+            sProcessMgr.Handle_System_SWI(static_cast<NSWI_System_Service>(service_identifier & 0x3F), r0, r1, r2, _SWI_Result);
+            break;
     }
 
     return &_SWI_Result;

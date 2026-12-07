@@ -12,6 +12,7 @@
 
 #include <drivers/uart.h>
 #include <drivers/timer.h>
+#include <drivers/wdt.h>
 
 // "importovane" funkce z asm
 extern "C" {
@@ -428,6 +429,22 @@ void CProcess_Manager::Handle_Filesystem_SWI(NSWI_Filesystem_Service svc_idx, ui
             Handle_WaitAll_SWI(r0, r1, r2, target);
             break;
         }
+    }
+}
+
+void CProcess_Manager::Handle_System_SWI(NSWI_System_Service svc_idx, uint32_t r0, uint32_t r1, uint32_t r2, TSWI_Result& target) {
+    // TODO: signalizace chyby
+    if (!mCurrent_Task_Node) {
+        return;
+    }
+
+    switch (svc_idx) {
+        case NSWI_System_Service::Reset:
+            sWDT.Reset();
+            break;
+
+        default:
+            break;
     }
 }
 

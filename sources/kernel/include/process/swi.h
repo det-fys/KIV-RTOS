@@ -20,6 +20,7 @@ enum class NSWI_Result_Code {
 enum class NSWI_Facility {
     Process         = 0b00,
     Filesystem      = 0b01,
+    System          = 0b10,
 };
 
 // zbyva dolnich 6 bitu, tzn. 2^6 (64) moznych sluzeb v ramci faciity
@@ -96,6 +97,13 @@ enum class NSWI_Filesystem_Service {
     // IN: r0 = pole handlu otevrenych souboru, nad kterymi se ceka, r1 = pocet handlu v poli, r2 = nova deadline po probuzeni (nebo Deadline_Unchanged pokud se nema menit, nebo Indefinite pokud se ma zrusit)
     // OUT: r0 = handle souboru, kvuli kteremu je proces probuzen nebo Invalid_Handle pri chybe/problemu
     WaitAll         = 7,
+};
+
+enum class NSWI_System_Service {
+    // Resetuje system
+    // IN:  -
+    // OUT: -
+    Reset           = 0,
 };
 
 // mozne IOCtl operace nad souborem
