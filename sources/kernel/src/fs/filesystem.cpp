@@ -159,6 +159,10 @@ IFile* CFilesystem::Open(const char* path, NFile_Open_Mode mode) {
         if (tmpNode) {
             node = tmpNode;
         }
+        else {
+            // uzel jsme nenasli - soubor neexistuje
+            return nullptr;
+        }
 
         if (tmpNode->driver_idx != NoFilesystemDriver) {
             return gFS_Drivers[tmpNode->driver_idx].driver->Open_File(mpPtr, mode);
