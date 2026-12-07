@@ -192,4 +192,11 @@ namespace hal {
         Data_Delay      = 6,
         CLKT            = 7, // clock stretch timeout
     };
+
+    constexpr unsigned long WDT_Base = Peripheral_Base + 0x100000;
+
+    enum class WDT_Reg {
+        RSTC = 7,
+        WDOG = 9,
+    };
 }

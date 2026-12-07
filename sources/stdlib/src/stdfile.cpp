@@ -118,6 +118,11 @@ bool sleep(uint32_t ticks, uint32_t notified_deadline) {
     return retcode;
 }
 
+void reset()
+{
+    asm volatile("swi 128");
+}
+
 uint32_t get_active_process_count() {
     const NGet_Sched_Info_Type req = NGet_Sched_Info_Type::Active_Process_Count;
     uint32_t retval;
