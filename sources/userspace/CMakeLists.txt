@@ -69,6 +69,7 @@ ADD_USERSPACE_EXECUTABLE(shell_task
     shell_task/commands.cpp
     shell_task/line_parser.cpp
     shell_task/cmd_cat.cpp
+    shell_task/cmd_display.cpp
     shell_task/cmd_echo.cpp
     shell_task/cmd_help.cpp
     shell_task/cmd_reboot.cpp
