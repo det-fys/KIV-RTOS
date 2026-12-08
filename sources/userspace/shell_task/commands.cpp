@@ -4,8 +4,9 @@
 
 #include "utils.hpp"
 
-#include "cmd_echo.hpp"
 #include "cmd_cat.hpp"
+#include "cmd_display.hpp"
+#include "cmd_echo.hpp"
 #include "cmd_help.hpp"
 #include "cmd_reboot.hpp"
 #include "cmd_wait_pin.hpp"
@@ -14,16 +15,18 @@
 namespace
 {
 
-const CEcho_Command sEcho_Command;
 const CCat_Command sCat_Command;
+const CDisplay_Command sDisplay_Command;
+const CEcho_Command sEcho_Command;
 const CHelp_Command sHelp_Command;
 const CReboot_Command sReboot_Command;
 const CWait_Pin_Command sWait_Pin_Command;
 const CWrite_Command sWrite_Command;
 
 const ICommand* sCommands[] = {
-    &sEcho_Command,
     &sCat_Command,
+    &sDisplay_Command,
+    &sEcho_Command,
     &sHelp_Command,
     &sReboot_Command,
     &sWait_Pin_Command,
