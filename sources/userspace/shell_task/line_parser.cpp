@@ -11,60 +11,66 @@ inline bool Is_Digit(char c) {
     return c >= '0' && c <= '9';
 }
 
-}
-
-const char* CLine_Parser::Read_String(uint32_t& out_len)
-{
-    Skip_Whitespace();
-
-    if (Is_End_Of_Line())
-        return nullptr;
-
-    const char* start = mPtr;
-    while (!Is_End_Of_Line() && !Is_Whitespace(*mPtr)) {
-        mPtr++;
+inline char Get_Escaped_Char(char c) {
+    switch (c) {
+        case 'n': return '\n';
+        case 'r': return '\r';
+        case 't': return '\t';
+        case '\\': return '\\';
+        case '"': return '"';
+        default: return '\0'; // invalid escape sequence
     }
-
-    out_len = mPtr - start;
-    Skip_Whitespace(); // for Is_End_Of_Line() to work properly
-    return start;
 }
 
-bool CLine_Parser::Read_Int(int &out_value)
+}
+
+ELine_Parser_Error CLine_Parser::Read_String(char* buf, uint32_t buf_size, uint32_t& out_len)
 {
     Skip_Whitespace();
 
-    if (Is_End_Of_Line())
-        return false;
+    out_len = 0;
 
-    int value = 0;
-    bool negative = false;
+    if (Is_End_Of_Line())
+        return ELine_Parser_Error::End_Of_Line;
+
+    const bool in_quotes = *mPtr == '"';
+    if (in_quotes) {
+        mPtr++; // skip opening quote
+    }
     
-    if (*mPtr == '-') {
-        negative = true;
-        mPtr++;
-    }
+    bool is_escaped = false;
 
-    if (Is_End_Of_Line() || !Is_Digit(*mPtr)) {
-        return false; // sign without digits
-    }
+    while (!Is_End_Of_Line() && (in_quotes ? (*mPtr != '"' && !is_escaped) : !Is_Whitespace(*mPtr))) {
+        char c = *(mPtr++);
 
-    while (!Is_End_Of_Line() && !Is_Whitespace(*mPtr)) {
-        if (!Is_Digit(*mPtr)) {
-            return false; // invalid char in number
+        if (!is_escaped && c == '\\') {
+            is_escaped = true;
+            continue;
         }
+    
+        if (out_len >= buf_size)
+            return ELine_Parser_Error::String_Too_Long;
 
-        value = value * 10 + (*mPtr - '0');
-        mPtr++;
+        if (is_escaped) {
+            c = Get_Escaped_Char(c);
+            if (!c)
+                return ELine_Parser_Error::Invalid_Escape_Sequence;
+            
+            is_escaped = false;
+        }
+        
+        buf[out_len++] = c;
     }
 
-    if (negative) {
-        value = -value;
+    if (in_quotes) {
+        if (Is_End_Of_Line())
+            return ELine_Parser_Error::Missing_Closing_Quote; // missing closing quote
+        
+        mPtr++; // skip closing quote
     }
-
-    out_value = value;
+    
     Skip_Whitespace(); // for Is_End_Of_Line() to work properly
-    return true;
+    return ELine_Parser_Error::None;
 }
 
 void CLine_Parser::Skip_Whitespace()

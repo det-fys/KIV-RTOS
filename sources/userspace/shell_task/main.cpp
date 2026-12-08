@@ -31,6 +31,8 @@ int main(int argc, char** argv) {
     // uint32_t line_pos = 0;
 
     while (true) {
+        fputs(uart_file, "> "); // prompt
+
         auto n = read(uart_file, line, sizeof(line));
         
         if (n == 0)

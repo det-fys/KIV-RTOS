@@ -2,9 +2,10 @@
 
 #include "commands.hpp"
 
-class CReboot_Command : public ICommand {
+class CReboot_Command : public ICommand
+{
 public:
     CReboot_Command();
 
-    void Execute(CLine_Parser& line, uint32_t tty) const override;
+    void Execute(uint32_t tty, uint32_t argc, const char* const* argv) const override;
 };

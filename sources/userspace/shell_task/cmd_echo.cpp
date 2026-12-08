@@ -1,18 +1,20 @@
 #include "cmd_echo.hpp"
 
 #include <stdfile.h>
+#include "utils.hpp"
 
 CEcho_Command::CEcho_Command() : ICommand("echo", "Echo the input text") {}
 
-void CEcho_Command::Execute(CLine_Parser& line, uint32_t tty) const
+void CEcho_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv) const
 {
-    uint32_t len;
-    const char* str = line.Read_String(len);
-    if (!str)
+    if (argc < 2)
+    {
+        Print_Usage(tty);
         return;
+    }
 
-    write(tty, str, len);
-    write(tty, "\r\n", 2);
+    fputs(tty, argv[1]);
+    fputs(tty, "\r\n");
 }
 
 const TCommand_Arg* CEcho_Command::Get_Args() const
