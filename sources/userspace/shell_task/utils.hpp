@@ -19,11 +19,15 @@ inline bool Terminate_String(const char* str, uint32_t len, char* buffer, uint32
     return true;
 }
 
-inline bool Strings_Equal(const char* a, int len_a, const char* b)
+inline bool Strings_Equal(const char* a, const char* b)
 {
-    auto len_b = strlen(b);
-    if (len_a != len_b)
-        return false;
+    while (*a && *b)
+    {
+        if (*a != *b)
+            return false;
+        a++;
+        b++;
+    }
 
-    return !strncmp(a, b, len_a);
+    return *a == *b;
 }

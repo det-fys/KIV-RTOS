@@ -1,24 +1,15 @@
 #include "cmd_display.hpp"
 
-#include <oled.h>
 #include "utils.hpp"
+#include <oled.h>
 
 CDisplay_Command::CDisplay_Command() : ICommand("display", "Display text on OLED display") {}
 
-void CDisplay_Command::Execute(CLine_Parser& line, uint32_t tty) const
+void CDisplay_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv) const
 {
-    uint32_t len = 0;
-    auto text = line.Read_String(len);
-    if (!text)
+    if (argc < 2)
     {
-        fputs(tty, "Invalid argument\r\n");
-        return;
-    }
-
-    char buffer[64];
-    if (!Terminate_String(text, len, buffer, sizeof(buffer)))
-    {
-        fputs(tty, "Text too long\r\n");
+        Print_Usage(tty);
         return;
     }
 
@@ -30,7 +21,7 @@ void CDisplay_Command::Execute(CLine_Parser& line, uint32_t tty) const
     }
 
     disp.Clear(false);
-    disp.Put_String(5, 8, buffer);
+    disp.Put_String(5, 8, argv[1]);
     disp.Flip();
 
     // sleep(2000000); // TODO: adjust

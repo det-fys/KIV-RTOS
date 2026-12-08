@@ -23,41 +23,78 @@ const CReboot_Command sReboot_Command;
 const CWait_Pin_Command sWait_Pin_Command;
 const CWrite_Command sWrite_Command;
 
-const ICommand* sCommands[] = {
-    &sCat_Command,
-    &sDisplay_Command,
-    &sEcho_Command,
-    &sHelp_Command,
-    &sReboot_Command,
-    &sWait_Pin_Command,
-    &sWrite_Command
-};
+const ICommand* sCommands[] = {&sCat_Command,    &sDisplay_Command,  &sEcho_Command, &sHelp_Command,
+                               &sReboot_Command, &sWait_Pin_Command, &sWrite_Command};
 
-}
+} // namespace
 
 void Execute_Line(uint32_t tty, const char* line_str, uint32_t len)
 {
+    constexpr uint32_t Args_Buffer_Size = 128;
+    constexpr uint32_t Max_Args = 8;
+
+    static char args_buffer[Args_Buffer_Size];
+    static const char* argv[Max_Args];
+
+    uint32_t argc = 0;
+    uint32_t args_buffer_len = 0;
+
     CLine_Parser line(line_str, len);
 
-    auto cmd_str = line.Read_String(len);
-    if (cmd_str == nullptr)
-        return;
+    while (!line.Is_End_Of_Line())
+    {
+        if (argc >= Max_Args)
+        {
+            fputs(tty, "Error: Too many arguments\r\n");
+            return;
+        }
 
-    auto cmd = Find_Command(cmd_str, len);
-    if (cmd == nullptr) {
+        if (args_buffer_len >= Args_Buffer_Size)
+        {
+            fputs(tty, "Error: Arguments too long\r\n");
+            return;
+        }
+
+        uint32_t arg_len = 0;
+        auto res = line.Read_String(args_buffer + args_buffer_len, Args_Buffer_Size - args_buffer_len - 1, arg_len);
+
+        if (res != ELine_Parser_Error::None)
+        {
+            fputs(tty, "Error parsing argument: ");
+            fputs(tty, res == ELine_Parser_Error::String_Too_Long           ? "String too long"
+                       : res == ELine_Parser_Error::Invalid_Escape_Sequence ? "Invalid escape sequence"
+                       : res == ELine_Parser_Error::Missing_Closing_Quote   ? "Missing closing quote"
+                                                                            : "Unknown error");
+            fputs(tty, "\r\n");
+            return;
+        }
+
+        argv[argc++] = args_buffer + args_buffer_len;
+        args_buffer_len += arg_len;
+        args_buffer[args_buffer_len++] = '\0'; // null terminate the argument
+    }
+
+    if (argc == 0)
+        return; // no command to execute
+
+    auto cmd = Find_Command(argv[0]);
+    if (cmd == nullptr)
+    {
         fputs(tty, "Unknown command: ");
-        write(tty, cmd_str, len);
+        fputs(tty, argv[0]);
         fputs(tty, "\r\n");
         return;
     }
 
-    cmd->Execute(line, tty);
+    cmd->Execute(tty, argc, argv);
 }
 
-const ICommand* Find_Command(const char* name, uint32_t len)
+const ICommand* Find_Command(const char* name)
 {
-    for (auto& command : sCommands) {
-        if (Strings_Equal(name, len, command->Get_Name())) {
+    for (auto& command : sCommands)
+    {
+        if (Strings_Equal(name, command->Get_Name()))
+        {
             return command;
         }
     }
@@ -73,4 +110,26 @@ uint32_t Get_Command_Count()
 const ICommand& Get_Command(uint32_t index)
 {
     return *sCommands[index];
+}
+
+void ICommand::Print_Usage(uint32_t tty) const
+{
+    fputs(tty, "Usage: ");
+    fputs(tty, Get_Name());
+    Print_Args(tty);
+    fputs(tty, "\r\n");
+}
+
+void ICommand::Print_Args(uint32_t tty) const
+{
+    auto args = Get_Args();
+    if (args)
+    {
+        for (const TCommand_Arg* arg = args; arg->name != nullptr; ++arg)
+        {
+            fputs(tty, arg->optional ? " [" : " <");
+            fputs(tty, arg->name);
+            fputs(tty, arg->optional ? "]" : ">");
+        }
+    }
 }
