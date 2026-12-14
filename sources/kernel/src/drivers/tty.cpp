@@ -39,16 +39,8 @@ void CTTY::Write(const char* str, unsigned int len) {
 }
 
 int CTTY::Read_Line(char* str, unsigned int len) {
-	if (mLine_Ready) {
-		const auto length = mBuf_Length;
-
-		if (length > len) {
-			return -2;
-		}
-
-		Send_And_Clear(str);
-
-		return length;
+	if (len > CTTY_BUF_SIZE) {
+		len = CTTY_BUF_SIZE;
 	}
 
 	while (true) {
@@ -64,17 +56,12 @@ int CTTY::Read_Line(char* str, unsigned int len) {
 			mBuf[mBuf_Length++] = '\0';
 			const auto length = mBuf_Length;
 
-			if (length > len) {
-				mLine_Ready = true;
-				return -2;
-			}
-
 			Send_And_Clear(str);
 
 			return length;
 		}
 
-		Handle_Char(next);
+		Handle_Char(next, len);
 	}
 }
 
@@ -82,15 +69,21 @@ void CTTY::Set_Rx_Callback(TUART_Rx_Callback callback, void* userdata) {
 	mUART.Set_Rx_Callback(callback, userdata);
 }
 
-void CTTY::Handle_Char(char c) {
+void CTTY::Handle_Char(char c, unsigned int len) {
 	switch (mState) {
 		case EState::Normal: {
 			if (Handle_Special_Char(c)) {
 				break;
 			}
 
-			if (mBuf_Length >= CTTY_BUF_SIZE - 1) {
+			if (mBuf_Length >= len - 1) {
 				// buffer je plny
+				mUART.Write("\x07"); // bell
+				break;
+			}
+
+			// nacitame pouze tisknutelne znaky, ostatni ignorujeme (UTF-8 ani jine rozsireni zakladni ASCII neuznavame)
+			if (c < 0x20 || c > 0x7E) {
 				mUART.Write("\x07"); // bell
 				break;
 			}
@@ -166,8 +159,8 @@ void CTTY::Handle_Char(char c) {
 						break;
 				}
 			} else {
-				if (c == '~') {
-					if (strncmp(mSpecial_Buf, "3", mSpecial_Buf_Cursor) == 0) {
+				if (c == '~' && mSpecial_Buf_Cursor == 1) {
+					if (mSpecial_Buf[0] == '3') {
 						// Delete
 						if (mBuf_Cursor < mBuf_Length) {
 							for (int i = mBuf_Cursor; i < mBuf_Length; i++) {
@@ -178,10 +171,10 @@ void CTTY::Handle_Char(char c) {
 							// echo mazani pro uzivatele
 							mUART.Write("\x1b[P");
 						}
-					} else if (strncmp(mSpecial_Buf, "1", mSpecial_Buf_Cursor) == 0) {
+					} else if (mSpecial_Buf[0] == '1') {
 						// Home
 						Home();
-					} else if (strncmp(mSpecial_Buf, "4", mSpecial_Buf_Cursor) == 0) {
+					} else if (mSpecial_Buf[0] == '4') {
 						// End
 						End();
 					}
@@ -205,8 +198,6 @@ void CTTY::Send_And_Clear(char* str) {
 	mBuf_Cursor = 0;
 	mBuf_Length = 0;
 	mBuf[mBuf_Length] = '\0';
-
-	mLine_Ready = false;
 }
 
 bool CTTY::Handle_Special_Char(char c) {
@@ -218,16 +209,18 @@ bool CTTY::Handle_Special_Char(char c) {
 
 	// Backspace
 	if (c == '\b' || c == '\x7F') {
-		if (mBuf_Cursor > 0) {
-			for (int i = mBuf_Cursor; i < mBuf_Length; i++) {
-				mBuf[i - 1] = mBuf[i];
-			}
-			mBuf_Cursor--;
-			mBuf_Length--;
-
-			// echo mazani pro uzivatele
-			mUART.Write("\b\x1b[P");
+		if (mBuf_Cursor == 0) {
+			return true;
 		}
+
+		for (int i = mBuf_Cursor; i < mBuf_Length; i++) {
+			mBuf[i - 1] = mBuf[i];
+		}
+		mBuf_Cursor--;
+		mBuf_Length--;
+
+		// echo mazani pro uzivatele
+		mUART.Write("\b\x1b[P");
 		return true;
 	}
 
@@ -253,12 +246,15 @@ void CTTY::Home() {
 		return;
 	}
 
+	// Zacatek ridici sekvence pro presun kurzoru o x znaku doleva
 	mUART.Write("\x1B[");
 
+	// Pocet znaku
 	char buf[6];
 	itoa(mBuf_Cursor, buf, 10);
 	mUART.Write(buf);
 
+	// Konec ridici sekvence
 	mUART.Write('D');
 
 	mBuf_Cursor = 0;
@@ -269,12 +265,15 @@ void CTTY::End() {
 		return;
 	}
 
+	// Zacatek ridici sekvence pro presun kurzoru o x znaku doprava
 	mUART.Write("\x1B[");
 
+	// Pocet znaku
 	char buf[6];
 	itoa(mBuf_Length - mBuf_Cursor, buf, 10);
 	mUART.Write(buf);
 
+	// Konec ridici sekvence
 	mUART.Write('C');
 
 	mBuf_Cursor = mBuf_Length;

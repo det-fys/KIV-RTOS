@@ -27,9 +27,6 @@ public:
 				if (len > 0) {
 					return len;
 				}
-				if (len == -2) {
-					return -2;
-				}
 				if (len == -1) {
 					// radka neni hotova, jdeme spat
 					Wait(1);
