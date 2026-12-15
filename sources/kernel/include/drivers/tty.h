@@ -47,6 +47,7 @@ public:
 	void Write(const char* str, unsigned int len);
 
 	int Read_Line(char* str, unsigned int len);
+	bool Read_CtrlC();
 
 	void Set_Rx_Callback(TUART_Rx_Callback callback, void* userdata = nullptr);
 

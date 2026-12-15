@@ -29,7 +29,7 @@ public:
 				}
 				if (len == -1) {
 					// radka neni hotova, jdeme spat
-					Wait(1);
+					Block();
 					// zkusime to znovu
 				}
 			}
@@ -38,14 +38,41 @@ public:
 		return 0;
 	}
 
-	virtual bool Wait(uint32_t count) override {
-		Wait_Enqueue_Current();
+	virtual void Wait_Enqueue_Current() override {
+		IFile::Wait_Enqueue_Current();
 		mTTY.Set_Rx_Callback(&Rx_Callback, this);
+	}
+
+	virtual bool Wait_Dequeue_Process(uint32_t pid) override {
+		mTTY.Set_Rx_Callback(nullptr);
+		return IFile::Wait_Dequeue_Process(pid);
+	}
+
+	virtual bool Wait_All_Acquire(uint32_t count) override {
+		if (mTTY.Read_CtrlC()) {
+			return true;
+		}
+
+		Wait_Enqueue_Current();
+		return false;
+	}
+
+	virtual bool Wait(uint32_t count) override {
+		while (true)
+		{
+			if (mTTY.Read_CtrlC())
+				return true;
+
+			Block();
+		}
+	}
+
+	void Block() {
+		Wait_Enqueue_Current();
 
 		// zablokujeme, probudi nas az notify
 		sProcessMgr.Block_Current_Process();
 		mTTY.Set_Rx_Callback(nullptr);
-		return true;
 	}
 
 	static void Rx_Callback(void* userdata) {

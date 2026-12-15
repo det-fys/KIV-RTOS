@@ -65,6 +65,21 @@ int CTTY::Read_Line(char* str, unsigned int len) {
 	}
 }
 
+bool CTTY::Read_CtrlC()
+{
+	while (true) {
+		char next;
+		int ret = mUART.Read(&next, 1);
+		if (ret <= 0) {
+			return false;
+		}
+
+		if (next == '\x03') { // Ctrl+C
+			return true;
+		}
+	}
+}
+
 void CTTY::Set_Rx_Callback(TUART_Rx_Callback callback, void* userdata) {
 	mUART.Set_Rx_Callback(callback, userdata);
 }

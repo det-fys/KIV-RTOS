@@ -16,18 +16,12 @@ void CWait_Pin_Command::Execute(uint32_t tty, uint32_t argc, const char* const* 
 
     int pin_number = atoi(argv[1]);
 
-    if (pin_number < 0 || pin_number > 53)
-    {
-        fputs(tty, "Invalid pin number. Must be between 0 and 53.\r\n");
-        return;
-    }
-
     char filename_buf[32];
     memcpy("DEV:gpio/", filename_buf, 9);
-    itoa(pin_number, filename_buf + 9, sizeof(filename_buf) - 9);
+    itoa(pin_number, filename_buf + 9, 10);
 
     uint32_t pin_file = open(filename_buf, NFile_Open_Mode::Read_Only);
-    if (pin_file < 0)
+    if (pin_file == Invalid_Handle)
     {
         fputs(tty, "Failed to open GPIO pin file: ");
         fputs(tty, filename_buf);
@@ -35,29 +29,41 @@ void CWait_Pin_Command::Execute(uint32_t tty, uint32_t argc, const char* const* 
         return;
     }
 
-    char state_buf[2];
-    int n = read(pin_file, state_buf, sizeof(state_buf));
-    if (n < 0)
+    char initial_state;
+    if (read(pin_file, &initial_state, 1) != 1)
     {
         fputs(tty, "Failed to read GPIO pin state.\r\n");
         close(pin_file);
         return;
     }
 
-    auto initial_state = state_buf[0] == '1' ? 1 : 0;
-
     NGPIO_Interrupt_Type irtype =
-        initial_state == 1 ? NGPIO_Interrupt_Type::Falling_Edge : NGPIO_Interrupt_Type::Rising_Edge;
+        initial_state == '1' ? NGPIO_Interrupt_Type::Falling_Edge : NGPIO_Interrupt_Type::Rising_Edge;
     ioctl(pin_file, NIOCtl_Operation::Enable_Event_Detection, &irtype);
 
     fputs(tty, "Waiting for GPIO pin ");
     fputs(tty, argv[1]);
     fputs(tty, " to change state...\r\n");
 
-    // TODO: ctrl+c handling
-    wait(pin_file, 1, Indefinite);
+    uint32_t files[] = {tty, pin_file};
+    uint32_t wake_file = wait_all(files, 2);
+
+    if (wake_file == tty)
+    {
+        fputs(tty, "Wait interrupted by user.\r\n");
+    }
+    else if (wake_file == pin_file)
+    {
+        fputs(tty, "GPIO pin state changed!\r\n");
+    }
+    else
+    {
+        fputs(tty, "Unexpected wake file.\r\n");
+    }
 
     close(pin_file);
+    
+    
 }
 
 const TCommand_Arg* CWait_Pin_Command::Get_Args() const
