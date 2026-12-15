@@ -1,8 +1,8 @@
 #pragma once
 
 enum class NUART_Char_Length {
-    Char_7 = 0,
-    Char_8 = 1,
+    Char_7 = 0b00,
+    Char_8 = 0b11,
 };
 
 enum class NUART_Baud_Rate {

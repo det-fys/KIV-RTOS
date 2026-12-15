@@ -46,7 +46,7 @@ bool CUART::Open() {
     sGPIO.Set_GPIO_Function(15, NGPIO_Function::Alt_5);
 
     // povolime preruseni UARTu
-    sInterruptCtl.Enable_IRQ(hal::IRQ_Source::UART);
+    sInterruptCtl.Enable_IRQ(hal::IRQ_Source::AUX);
 
     mOpened = true;
 
@@ -66,7 +66,7 @@ void CUART::Close() {
     }
 
     // zakazeme AUX periferii a preruseni
-    sInterruptCtl.Disable_IRQ(hal::IRQ_Source::UART);
+    sInterruptCtl.Disable_IRQ(hal::IRQ_Source::AUX);
     mAUX.Disable(hal::AUX_Peripherals::MiniUART);
     mAUX.Set_Register(hal::AUX_Reg::MU_IER, 0);
 
@@ -90,7 +90,7 @@ NUART_Char_Length CUART::Get_Char_Length() {
         return NUART_Char_Length::Char_8;
     }
 
-    return static_cast<NUART_Char_Length>(mAUX.Get_Register(hal::AUX_Reg::MU_LCR) & 0x1);
+    return static_cast<NUART_Char_Length>(mAUX.Get_Register(hal::AUX_Reg::MU_LCR) & 0x03);
 }
 
 void CUART::Set_Char_Length(NUART_Char_Length len) {
@@ -98,7 +98,7 @@ void CUART::Set_Char_Length(NUART_Char_Length len) {
         return;
     }
 
-    mAUX.Set_Register(hal::AUX_Reg::MU_LCR, (mAUX.Get_Register(hal::AUX_Reg::MU_LCR) & 0xFFFFFFFE) | static_cast<unsigned int>(len));
+    mAUX.Set_Register(hal::AUX_Reg::MU_LCR, (mAUX.Get_Register(hal::AUX_Reg::MU_LCR) & 0xFFFFFFFC) | static_cast<unsigned int>(len));
 }
 
 NUART_Blocking_State CUART::Get_Blocking_State() {
