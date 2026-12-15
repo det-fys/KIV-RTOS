@@ -22,9 +22,8 @@ void CCat_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv)
     }
 
     // Open the file
-    int fd = open(argv[1], NFile_Open_Mode::Read_Only);
-
-    if (fd < 0)
+    uint32_t fd = open(argv[1], NFile_Open_Mode::Read_Only);
+    if (fd == Invalid_Handle)
     {
         fputs(tty, "Failed to open file: ");
         fputs(tty, argv[1]);

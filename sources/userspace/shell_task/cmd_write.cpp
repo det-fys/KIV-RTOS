@@ -14,8 +14,8 @@ void CWrite_Command::Execute(uint32_t tty, uint32_t argc, const char* const* arg
     }
 
     // open the file for writing
-    int fd = open(argv[1], NFile_Open_Mode::Write_Only);
-    if (fd < 0)
+    uint32_t fd = open(argv[1], NFile_Open_Mode::Write_Only);
+    if (fd == Invalid_Handle)
     {
         fputs(tty, "Failed to open file for writing: ");
         fputs(tty, argv[1]);
