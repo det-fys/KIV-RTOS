@@ -6,7 +6,7 @@
 
 CWait_Pin_Command::CWait_Pin_Command() : ICommand("wait_pin", "Wait for a GPIO pin change") {}
 
-void CWait_Pin_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv) const
+void CWait_Pin_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv)
 {
     if (argc < 2)
     {

@@ -13,16 +13,33 @@ COLED_Display::COLED_Display(const char* path)
     mOpened = (mHandle != static_cast<uint32_t>(-1));
 }
 
+COLED_Display::COLED_Display()
+    : mHandle{ Invalid_Handle }, mOpened(false) {};
+
 COLED_Display::~COLED_Display() {
+    Close();
+}
+
+bool COLED_Display::Is_Opened() const {
+    return mOpened;
+}
+
+bool COLED_Display::Open(const char* path) {
+    if (mOpened) {
+        return true;
+    }
+
+    mHandle = open(path, NFile_Open_Mode::Write_Only);
+    mOpened = (mHandle != Invalid_Handle);
+    return mOpened;
+}
+
+void COLED_Display::Close() {
     // pokud byl displej otevreny, zavreme
     if (mOpened) {
         mOpened = false;
         close(mHandle);
     }
-}
-
-bool COLED_Display::Is_Opened() const {
-    return mOpened;
 }
 
 void COLED_Display::Clear(bool clearSet) {

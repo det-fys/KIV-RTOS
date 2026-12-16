@@ -7,6 +7,6 @@ class CCat_Command : public ICommand
 public:
     CCat_Command();
 
-    void Execute(uint32_t tty, uint32_t argc, const char* const* argv) const override;
+    void Execute(uint32_t tty, uint32_t argc, const char* const* argv) override;
     const TCommand_Arg* Get_Args() const override;
 };

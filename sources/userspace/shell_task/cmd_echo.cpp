@@ -5,7 +5,7 @@
 
 CEcho_Command::CEcho_Command() : ICommand("echo", "Echo the input text") {}
 
-void CEcho_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv) const
+void CEcho_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv)
 {
     if (argc < 2)
     {

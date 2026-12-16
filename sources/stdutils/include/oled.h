@@ -12,12 +12,19 @@ class COLED_Display {
 
     public:
         // konstruktor - otevira soubor displeje
-        COLED_Display(const char* path = "DEV:oled");
+        COLED_Display(const char* path);
+        // druhy konstruktor - zadny soubor neotvira
+        COLED_Display();
         // destruktor - zavira soubor displeje
         /*virtual*/ ~COLED_Display();
 
         // je soubor/displej otevreny?
         bool Is_Opened() const;
+        // otevreni souboru displeje
+        bool Open(const char* path = "DEV:oled");
+        // zavreni souboru displeje
+        void Close();
+
 
         // prekresli interni jaderny buffer na vystup displeje
         void Flip();

@@ -5,7 +5,7 @@
 
 CWrite_Command::CWrite_Command() : ICommand("write", "Write text to a file") {}
 
-void CWrite_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv) const
+void CWrite_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv)
 {
     if (argc < 3)
     {

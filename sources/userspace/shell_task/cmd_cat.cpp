@@ -6,7 +6,7 @@
 
 CCat_Command::CCat_Command() : ICommand("cat", "Display the contents of a file") {}
 
-void CCat_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv) const
+void CCat_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv)
 {
     if (argc < 2)
     {

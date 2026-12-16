@@ -72,7 +72,7 @@ void Print_Command_Help(uint32_t tty, const char* cmd_name)
 
 CHelp_Command::CHelp_Command() : ICommand("help", "Show help message") {}
 
-void CHelp_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv) const
+void CHelp_Command::Execute(uint32_t tty, uint32_t argc, const char* const* argv)
 {
     if (argc <= 1)
         Print_General_Help(tty);
