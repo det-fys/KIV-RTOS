@@ -9,20 +9,20 @@
 
 /**
  * Shell task
- * 
+ *
  * Umožňuje interaktivní práci s systémem přes UART
  **/
 
 int main(int argc, char** argv) {
-    uint32_t uart_file = open("DEV:tty/0", NFile_Open_Mode::Read_Write);
+    uint32_t tty_file = open("DEV:tty/0", NFile_Open_Mode::Read_Write);
 
     TTTY_IOCtl_Params params{};
     params.baud_rate = NUART_Baud_Rate::BR_115200;
     params.char_length = NUART_Char_Length::Char_8;
-    ioctl(uart_file, NIOCtl_Operation::Set_Params, &params);
+    ioctl(tty_file, NIOCtl_Operation::Set_Params, &params);
 
     sleep(1000, Indefinite);
-    fputs(uart_file, "shell starting!");
+    fputs(tty_file, "shell starting!");
 
     // char buf[16];
     // bzero(buf, 16);
@@ -31,14 +31,14 @@ int main(int argc, char** argv) {
     // uint32_t line_pos = 0;
 
     while (true) {
-        fputs(uart_file, "> "); // prompt
+        fputs(tty_file, "> "); // prompt
 
-        auto n = read(uart_file, line, sizeof(line));
+        auto n = read(tty_file, line, sizeof(line));
         
-        if (n == 0)
+        if (n < 2)
             continue;
 
-        Execute_Line(uart_file, line, n - 1);
+        Execute_Line(tty_file, line, n - 1);
 
         /*auto on = false;
 		char buf[1024];
@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
         //             line[line_pos] = '\0';
         //             fputs(uart_file, "\b \b");
         //         }
-            
+
         //     }
         //     else if (c == '\r' || c == '\n') { // enter
         //        fputs(uart_file, "\r\n");
@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
         //         }
         //     }
         // }
-    
+
     }
 
     return 0;

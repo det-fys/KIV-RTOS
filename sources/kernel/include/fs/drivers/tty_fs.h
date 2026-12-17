@@ -24,7 +24,7 @@ public:
 		if (num > 0 && buffer != nullptr) {
 			while (true) {
 				auto len = mTTY.Read_Line(buffer, num);
-				if (len > 0) {
+				if (len >= 0) {
 					return len;
 				}
 				if (len == -1) {

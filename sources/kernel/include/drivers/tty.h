@@ -15,6 +15,12 @@ private:
 		Discard_Csi,
 	};
 
+	enum class ESpecial_Char_Result {
+		Not_Handled,
+		Handled,
+		Finished_Line,
+	};
+
 	CUART& mUART;
 
 	EState mState = EState::Normal;
@@ -54,10 +60,11 @@ public:
 private:
 	void Send_And_Clear(char* str);
 
-	void Handle_Char(char c, unsigned int len);
+	// zpracuje znak, vraci true, kdyz je radka pripravena k odeslani, jinak false
+	bool Handle_Char(char c, unsigned int len);
 
 	// zpracuje specialni znak, vraci true, pokud byl znak zpracovan, jinak false
-	bool Handle_Special_Char(char c);
+	ESpecial_Char_Result Handle_Special_Char(char c);
 
 	void Arrow_Left();
 	void Arrow_Right();

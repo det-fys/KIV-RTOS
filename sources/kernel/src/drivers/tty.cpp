@@ -50,23 +50,17 @@ int CTTY::Read_Line(char* str, unsigned int len) {
 			return -1;
 		}
 
-		// konec radky
-		if (next == '\r' || next == '\n') {
-			mUART.Write("\r\n");
-			mBuf[mBuf_Length++] = '\0';
+		if (Handle_Char(next, len)) {
 			const auto length = mBuf_Length;
 
 			Send_And_Clear(str);
 
 			return length;
 		}
-
-		Handle_Char(next, len);
 	}
 }
 
-bool CTTY::Read_CtrlC()
-{
+bool CTTY::Read_CtrlC() {
 	while (true) {
 		char next;
 		int ret = mUART.Read(&next, 1);
@@ -84,10 +78,14 @@ void CTTY::Set_Rx_Callback(TUART_Rx_Callback callback, void* userdata) {
 	mUART.Set_Rx_Callback(callback, userdata);
 }
 
-void CTTY::Handle_Char(char c, unsigned int len) {
+bool CTTY::Handle_Char(char c, unsigned int len) {
 	switch (mState) {
 		case EState::Normal: {
-			if (Handle_Special_Char(c)) {
+			const auto special_result = Handle_Special_Char(c);
+			if (special_result == ESpecial_Char_Result::Finished_Line) {
+				return true;
+			}
+			if (special_result == ESpecial_Char_Result::Handled) {
 				break;
 			}
 
@@ -204,6 +202,8 @@ void CTTY::Handle_Char(char c, unsigned int len) {
 				mState = EState::Normal;
 			break;
 	}
+
+	return false;
 }
 
 void CTTY::Send_And_Clear(char* str) {
@@ -215,17 +215,17 @@ void CTTY::Send_And_Clear(char* str) {
 	mBuf[mBuf_Length] = '\0';
 }
 
-bool CTTY::Handle_Special_Char(char c) {
+CTTY::ESpecial_Char_Result CTTY::Handle_Special_Char(char c) {
 	// Zacatek escape sekvence
 	if (c == '\x1B') {
 		mState = EState::Esc;
-		return true;
+		return ESpecial_Char_Result::Handled;
 	}
 
 	// Backspace
 	if (c == '\b' || c == '\x7F') {
 		if (mBuf_Cursor == 0) {
-			return true;
+			return ESpecial_Char_Result::Handled;
 		}
 
 		for (int i = mBuf_Cursor; i < mBuf_Length; i++) {
@@ -236,10 +236,25 @@ bool CTTY::Handle_Special_Char(char c) {
 
 		// echo mazani pro uzivatele
 		mUART.Write("\b\x1b[P");
-		return true;
+		return ESpecial_Char_Result::Handled;
 	}
 
-	return false;
+	// konec radky
+	if (c == '\r' || c == '\n') {
+		mUART.Write("\r\n");
+		mBuf[mBuf_Length++] = '\0';
+		return ESpecial_Char_Result::Finished_Line;
+	}
+
+	// Ctrl+C
+	if (c == '\x03') {
+		mUART.Write("\r\n");
+		mBuf_Cursor = 0;
+		mBuf_Length = 0;
+		return ESpecial_Char_Result::Finished_Line;
+	}
+
+	return ESpecial_Char_Result::Not_Handled;
 }
 
 void CTTY::Arrow_Left() {
