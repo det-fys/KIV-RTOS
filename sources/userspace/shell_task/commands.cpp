@@ -11,19 +11,20 @@
 #include "cmd_reboot.hpp"
 #include "cmd_wait_pin.hpp"
 #include "cmd_write.hpp"
+#include "line_parser.hpp"
 
 namespace
 {
 
-const CCat_Command sCat_Command;
-const CDisplay_Command sDisplay_Command;
-const CEcho_Command sEcho_Command;
-const CHelp_Command sHelp_Command;
-const CReboot_Command sReboot_Command;
-const CWait_Pin_Command sWait_Pin_Command;
-const CWrite_Command sWrite_Command;
+CCat_Command sCat_Command;
+CDisplay_Command sDisplay_Command;
+CEcho_Command sEcho_Command;
+CHelp_Command sHelp_Command;
+CReboot_Command sReboot_Command;
+CWait_Pin_Command sWait_Pin_Command;
+CWrite_Command sWrite_Command;
 
-const ICommand* sCommands[] = {&sCat_Command,    &sDisplay_Command,  &sEcho_Command, &sHelp_Command,
+ICommand* const sCommands[] = {&sCat_Command,    &sDisplay_Command,  &sEcho_Command, &sHelp_Command,
                                &sReboot_Command, &sWait_Pin_Command, &sWrite_Command};
 
 } // namespace
@@ -89,7 +90,7 @@ void Execute_Line(uint32_t tty, const char* line_str, uint32_t len)
     cmd->Execute(tty, argc, argv);
 }
 
-const ICommand* Find_Command(const char* name)
+ICommand* Find_Command(const char* name)
 {
     for (auto& command : sCommands)
     {
