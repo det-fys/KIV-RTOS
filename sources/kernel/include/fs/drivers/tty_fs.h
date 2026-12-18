@@ -40,12 +40,7 @@ public:
 
 	virtual void Wait_Enqueue_Current() override {
 		IFile::Wait_Enqueue_Current();
-		mTTY.Set_Rx_Callback(&Rx_Callback, this);
-	}
-
-	virtual bool Wait_Dequeue_Process(uint32_t pid) override {
-		mTTY.Set_Rx_Callback(nullptr);
-		return IFile::Wait_Dequeue_Process(pid);
+		mTTY.Wait_For_Event(this);
 	}
 
 	virtual bool Wait_All_Acquire(uint32_t count) override {
@@ -72,12 +67,6 @@ public:
 
 		// zablokujeme, probudi nas az notify
 		sProcessMgr.Block_Current_Process();
-		mTTY.Set_Rx_Callback(nullptr);
-	}
-
-	static void Rx_Callback(void* userdata) {
-		CTTY_File* file = static_cast<CTTY_File*>(userdata);
-		file->Notify(1);
 	}
 
 	virtual uint32_t Write(const char* buffer, uint32_t num) override {

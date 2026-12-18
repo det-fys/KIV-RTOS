@@ -7,7 +7,13 @@ CTTY::CTTY(CUART& uart) : mUART(uart) {
 }
 
 bool CTTY::Open() {
-	return mUART.Open();
+	if (!mUART.Open()) {
+		return false;
+	}
+
+	// pro ucely TTY vzdy neblokujici mod
+	mUART.Set_Blocking_State(NUART_Blocking_State::Non_Blocking);
+	return true;
 }
 
 void CTTY::Close() {
@@ -45,7 +51,7 @@ int CTTY::Read_Line(char* str, unsigned int len) {
 
 	while (true) {
 		char next;
-		int ret = mUART.Read(&next, 1);
+		int ret = mUART.Read_Or_Wait(&next, 1, nullptr);
 		if (ret <= 0) {
 			return -1;
 		}
@@ -63,7 +69,7 @@ int CTTY::Read_Line(char* str, unsigned int len) {
 bool CTTY::Read_CtrlC() {
 	while (true) {
 		char next;
-		int ret = mUART.Read(&next, 1);
+		int ret = mUART.Read_Or_Wait(&next, 1, nullptr);
 		if (ret <= 0) {
 			return false;
 		}
@@ -74,8 +80,8 @@ bool CTTY::Read_CtrlC() {
 	}
 }
 
-void CTTY::Set_Rx_Callback(TUART_Rx_Callback callback, void* userdata) {
-	mUART.Set_Rx_Callback(callback, userdata);
+void CTTY::Wait_For_Event(IFile* file) {
+	mUART.Wait_For_Event(file);
 }
 
 bool CTTY::Handle_Char(char c, unsigned int len) {

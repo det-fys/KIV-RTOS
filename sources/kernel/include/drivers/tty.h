@@ -55,8 +55,8 @@ public:
 	int Read_Line(char* str, unsigned int len);
 	bool Read_CtrlC();
 
-	void Set_Rx_Callback(TUART_Rx_Callback callback, void* userdata = nullptr);
-
+	void Wait_For_Event(IFile* file);
+	
 private:
 	void Send_And_Clear(char* str);
 
