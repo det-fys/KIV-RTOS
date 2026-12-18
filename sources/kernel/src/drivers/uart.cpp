@@ -53,6 +53,7 @@ bool CUART::Open() {
     // nastavime vychozi rychlost a velikost znaku
     Set_Char_Length(NUART_Char_Length::Char_8);
     Set_Baud_Rate(NUART_Baud_Rate::BR_9600);
+    Set_Blocking_State(NUART_Blocking_State::Blocking);
 
     spinlock_unlock(&mOpenLock);
 
@@ -98,6 +99,14 @@ void CUART::Set_Char_Length(NUART_Char_Length len) {
     }
 
     mAUX.Set_Register(hal::AUX_Reg::MU_LCR, (mAUX.Get_Register(hal::AUX_Reg::MU_LCR) & 0xFFFFFFFE) | static_cast<unsigned int>(len));
+}
+
+NUART_Blocking_State CUART::Get_Blocking_State() {
+    return mBlocking_State;
+}
+
+void CUART::Set_Blocking_State(NUART_Blocking_State state) {
+    mBlocking_State = state;
 }
 
 NUART_Baud_Rate CUART::Get_Baud_Rate() {
@@ -206,21 +215,28 @@ void CUART::IRQ_Callback() {
         mRx_Head = next;
     }
 
-    // callback pri prijeti dat
-    if (mRx_Callback && mRx_Head != mRx_Tail) {
-        mRx_Callback(mRx_Callback_Userdata);
+    // Pokud je cekajici soubor a buffer neni prazdny (head a tail jsou ruzne hodnoty), probudime proces
+    if (mWaiting_File && mRx_Head != mRx_Tail) {
+        mWaiting_File->Notify(1);
+        mWaiting_File = nullptr;
     }
 
     spinlock_unlock(&mRx_Lock);
 }
 
-int CUART::Read(char *str, unsigned int len) {
+int CUART::Read_Or_Wait(char *str, unsigned int len, IFile* file) {
     spinlock_lock(&mRx_Lock);
 
-    if (mRx_Head == mRx_Tail) {
-        // buffer je prazdny
+    while (mBlocking_State == NUART_Blocking_State::Blocking && mRx_Head == mRx_Tail) {
+        if (!file) {
+            spinlock_unlock(&mRx_Lock);
+            return 0;
+        }
+
         spinlock_unlock(&mRx_Lock);
-        return 0;
+        // Wait nad souborem pred zablokovanim zvola Wait_For_Event
+        file->Wait(1);
+        spinlock_lock(&mRx_Lock);
     }
 
     // zjisteni delky zpravy cekajici v bufferu
@@ -243,12 +259,11 @@ int CUART::Read(char *str, unsigned int len) {
     return msg_len;
 }
 
-void CUART::Set_Rx_Callback(TUART_Rx_Callback callback, void* userdata)
-{
+// implementace Wait() nad souborem
+void CUART::Wait_For_Event(IFile* file) {
     spinlock_lock(&mRx_Lock);
 
-    mRx_Callback = callback;
-    mRx_Callback_Userdata = userdata;
+    mWaiting_File = file;
 
     spinlock_unlock(&mRx_Lock);
 }
